@@ -2,31 +2,61 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { User, Calendar, ArrowRight, ShieldCheck, Moon, Sun } from 'lucide-react';
-import { useTheme } from 'next-themes';
+import { 
+  User, 
+  Calendar, 
+  ArrowRight, 
+  Loader2, 
+  AlertCircle,
+  ShieldCheck
+} from 'lucide-react';
+import Image from 'next/image';
+import { supabase } from '@/utils/supabase';
 
-export default function LoginPage() {
-  const [matricNumber, setMatricNumber] = useState('');
+export default function StudentLogin() {
+  const router = useRouter();
+  const [matric, setMatric] = useState('');
   const [dob, setDob] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
   const [mounted, setMounted] = useState(false);
-  
-  const router = useRouter();
-  const { theme, setTheme } = useTheme();
 
-  // Prevent hydration mismatch
-  useEffect(() => setMounted(true), []);
+  // Fix for Hydration Error
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
     setIsLoading(true);
 
-    const normalizedMatric = matricNumber.trim().toUpperCase();
+    try {
+      const { data, error: authError } = await supabase
+        .from('students')
+        .select('*')
+        .eq('matric_no', matric.toUpperCase().trim())
+        .eq('dob', dob)
+        .single();
 
-    if (normalizedMatric === "MIUSTD2022532" && dob === "2005-07-15") {
+      if (authError || !data) {
+        throw new Error('Invalid Matric Number or Date of Birth.');
+      }
+
+      // Store student session separately from admin
+      localStorage.setItem('student_session', JSON.stringify({
+        id: data.id,
+        name: data.full_name,
+        matric: data.matric_no,
+        role: 'student'
+      }));
+
+      // REDIRECT TO STUDENT DASHBOARD (Not Admin)
       router.push('/dashboard');
-    } else {
-      alert("Invalid credentials.");
+      
+    } catch (err: any) {
+      setError(err.message || 'Login failed. Please try again.');
+    } finally {
       setIsLoading(false);
     }
   };
@@ -34,112 +64,73 @@ export default function LoginPage() {
   if (!mounted) return null;
 
   return (
-    <div className="min-h-screen w-full flex flex-col md:flex-row bg-white dark:bg-slate-950 transition-colors duration-300">
-      {/* Theme Toggle Button - Floating Top Right */}
-      <div className="absolute top-4 right-4 z-50">
-        <button 
-          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:ring-2 ring-indigo-500 transition-all"
-        >
-          {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-        </button>
-      </div>
-
-      {/* Left Side: Welcoming Message */}
-      <div className="hidden md:flex md:w-1/2 bg-slate-900 p-12 flex-col justify-between text-white relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10 pointer-events-none">
-          <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px]"></div>
-        </div>
-
-        <div className="relative z-10">
-          <div className="flex items-center gap-2">
-            <div className="bg-indigo-600 p-1.5 rounded-lg">
-              <ShieldCheck className="h-6 w-6 text-white" />
-            </div>
-            <h2 className="text-xl font-bold tracking-tight">MIU Support</h2>
-          </div>
-        </div>
+    <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col items-center justify-center p-6 font-sans">
+      <div className="w-full max-w-md space-y-8">
         
-        <div className="relative z-10 space-y-6">
-          <h1 className="text-5xl font-extrabold leading-tight">
-            Welcome to the <br /> 
-            Complaint Portal.
-          </h1>
-          <p className="text-slate-400 text-lg max-w-md">
-            The official automated platform for Mewar International University students to lodge academic and welfare concerns.
-          </p>
+        <div className="text-center space-y-4">
+          <div className="inline-block p-4 bg-indigo-50 dark:bg-indigo-900/20 rounded-[2rem] shadow-sm">
+             <Image src="/logo.png" alt="Logo" width={80} height={80} priority />
+          </div>
+          <div>
+            <h1 className="text-2xl font-black text-slate-900 dark:text-white uppercase tracking-tighter">Student Portal</h1>
+            <p className="text-xs text-slate-500 font-bold uppercase tracking-widest mt-1 italic">Mewar International University</p>
+          </div>
         </div>
 
-        <div className="relative z-10 text-sm text-slate-500">
-          © 2026 Mewar International University
-        </div>
-      </div>
+        {error && (
+          <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 p-4 rounded-2xl flex items-center gap-3 text-red-600 animate-shake">
+            <AlertCircle size={18} />
+            <p className="text-xs font-bold uppercase tracking-tight">{error}</p>
+          </div>
+        )}
 
-      {/* Right Side: Login Form */}
-      <div className="w-full md:w-1/2 flex items-center justify-center p-8 md:p-16 bg-slate-50 dark:bg-slate-950 md:bg-white">
-        <div className="w-full max-w-md space-y-8">
-          <div className="text-center md:text-left">
-            <h2 className="text-3xl font-bold text-slate-900 dark:text-white">Student Login</h2>
-            <p className="mt-2 text-slate-600 dark:text-slate-400">Enter your credentials to access the system</p>
+        <form onSubmit={handleLogin} className="space-y-5">
+          <div className="space-y-1">
+            <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Matriculation Number</label>
+            <div className="relative group">
+              <User className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors" size={18} />
+              <input 
+                required
+                type="text"
+                suppressHydrationWarning
+                value={matric}
+                onChange={(e) => setMatric(e.target.value)}
+                placeholder="MIUSTD2022..."
+                className="w-full pl-14 pr-6 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm font-bold outline-none focus:ring-2 ring-indigo-500 transition-all uppercase"
+              />
+            </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Matric Number Field */}
-            <div className="space-y-3">
-              <label className="text-sm font-medium text-slate-700 dark:text-slate-300 block" htmlFor="matric">
-                Matriculation Number
-              </label>
-              <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none transition-colors">
-                  <User className="h-5 w-5 text-slate-400 group-focus-within:text-indigo-600 dark:group-focus-within:text-indigo-400" />
-                </div>
-                <input
-                  id="matric"
-                  type="text"
-                  required
-                  className="block w-full pl-10 pr-3 py-3 border border-slate-200 dark:border-slate-800 rounded-xl leading-5 bg-slate-50 dark:bg-slate-900 text-black dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-white dark:focus:bg-slate-800 transition"
-                  placeholder="e.g. MIUSTD..."
-                  value={matricNumber}
-                  onChange={(e) => setMatricNumber(e.target.value)}
-                />
-              </div>
+          <div className="space-y-1">
+            <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Date of Birth</label>
+            <div className="relative group">
+              <Calendar className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors" size={18} />
+              <input 
+                required
+                type="date"
+                suppressHydrationWarning
+                value={dob}
+                onChange={(e) => setDob(e.target.value)}
+                className="w-full pl-14 pr-6 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm font-bold outline-none focus:ring-2 ring-indigo-500 transition-all"
+              />
             </div>
+          </div>
 
-            {/* Date of Birth Field */}
-            <div className="space-y-3">
-              <label className="text-sm font-medium text-slate-700 dark:text-slate-300 block" htmlFor="dob">
-                Date of Birth
-              </label>
-              <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none transition-colors">
-                  <Calendar className="h-5 w-5 text-slate-400 group-focus-within:text-indigo-600 dark:group-focus-within:text-indigo-400" />
-                </div>
-                <input
-                  id="dob"
-                  type="date"
-                  required
-                  className="block w-full pl-10 pr-3 py-3 border border-slate-200 dark:border-slate-800 rounded-xl leading-5 bg-slate-50 dark:bg-slate-900 text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-white dark:focus:bg-slate-800 transition"
-                  value={dob}
-                  onChange={(e) => setDob(e.target.value)}
-                />
-              </div>
-            </div>
+          <button 
+            disabled={isLoading}
+            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase tracking-widest py-5 rounded-2xl shadow-xl shadow-indigo-500/20 transition-all flex items-center justify-center gap-3 disabled:opacity-50"
+          >
+            {isLoading ? <Loader2 className="animate-spin" /> : <>Access Dashboard <ArrowRight size={18} /></>}
+          </button>
+        </form>
 
-            <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/30 p-4 rounded-lg">
-              <p className="text-xs text-amber-700 dark:text-amber-400 leading-relaxed">
-                <strong>Note:</strong> If you cannot login, please contact the IT Department to verify your registration details.
-              </p>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-semibold text-white bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-900 transition disabled:opacity-50"
-            >
-              {isLoading ? "Authenticating..." : "Access Portal"}
-              {!isLoading && <ArrowRight className="ml-2 h-4 w-4" />}
-            </button>
-          </form>
+        <div className="pt-6 border-t border-slate-100 dark:border-slate-800 text-center">
+          <button 
+            onClick={() => router.push('/admin/login')}
+            className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-indigo-600 transition-colors flex items-center justify-center gap-2 mx-auto"
+          >
+            <ShieldCheck size={14} /> Staff Authorization
+          </button>
         </div>
       </div>
     </div>

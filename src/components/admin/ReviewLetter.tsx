@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useRef } from 'react';
-import { X, Send, ChevronDown, Check, Printer, User, Tag } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { X, Send, ChevronDown, Check, Printer, Tag, FileText, Settings2 } from 'lucide-react';
 import Image from 'next/image';
 
 interface ReviewLetterProps {
@@ -19,15 +19,21 @@ const STATUS_OPTIONS = [
 
 export default function ReviewLetter({ isOpen, onClose, complaint, onUpdateStatus }: ReviewLetterProps) {
   const [feedback, setFeedback] = useState('');
-  const [status, setStatus] = useState(complaint?.status || 'PENDING');
+  const [status, setStatus] = useState('PENDING');
   const [isStatusOpen, setIsStatusOpen] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (complaint) {
+      setFeedback(complaint.feedback || '');
+      setStatus(complaint.status || 'PENDING');
+    }
+  }, [complaint, isOpen]);
 
   if (!isOpen || !complaint) return null;
 
   const currentStatus = STATUS_OPTIONS.find(o => o.value === status) || STATUS_OPTIONS[0];
 
-  // Professional Print Handler with Letterhead
   const handlePrint = () => {
     const printContent = printRef.current;
     const windowPrint = window.open('', '', 'width=900,height=750');
@@ -37,68 +43,63 @@ export default function ReviewLetter({ isOpen, onClose, complaint, onUpdateStatu
           <head>
             <title>MIU_Complaint_${complaint.id}</title>
             <style>
-              body { font-family: 'Times New Roman', Times, serif; padding: 50px; line-height: 1.6; color: #111; max-width: 800px; margin: auto; }
-              .letterhead { border-bottom: 3px solid #b91c1c; padding-bottom: 25px; margin-bottom: 40px; text-align: center; }
-              .logo { height: 70px; margin-bottom: 10px; }
-              .uni-name { text-transform: uppercase; font-weight: bold; font-size: 22px; color: #b91c1c; letter-spacing: 0.1em; }
-              .motto { text-transform: uppercase; font-size: 10px; color: #666; font-weight: bold; }
-              .date-ref { text-align: right; margin-bottom: 30px; font-size: 12px; font-family: sans-serif; }
-              .subject { font-weight: bold; text-transform: uppercase; border-bottom: 1px dashed #ccc; padding-bottom: 5px; margin-bottom: 30px; font-size: 14px; }
-              .body { font-size: 15px; min-h: 300px; whitespace: pre-wrap; }
-              .signature { margin-top: 50px; }
+              body { font-family: 'Times New Roman', Times, serif; padding: 40px; line-height: 1.6; color: #111; max-width: 800px; margin: auto; }
+              .letterhead { border-bottom: 3px solid #b91c1c; padding-bottom: 20px; margin-bottom: 30px; text-align: center; }
+              .logo { height: 60px; margin-bottom: 10px; }
+              .uni-name { text-transform: uppercase; font-weight: bold; font-size: 20px; color: #b91c1c; }
+              .motto { text-transform: uppercase; font-size: 9px; color: #666; font-bold; }
+              .date-ref { text-align: right; margin-bottom: 20px; font-size: 11px; }
+              .subject { font-weight: bold; text-transform: uppercase; border-bottom: 1px dashed #ccc; padding-bottom: 5px; margin-bottom: 20px; font-size: 13px; }
+              .body { font-size: 14px; white-space: pre-wrap; min-height: 250px; }
+              .signature { margin-top: 40px; }
             </style>
           </head>
           <body>
             <div class="letterhead">
-              <img src="/logo.png" class="logo" alt="Logo"/>
+              <img src="/logo.png" class="logo" />
               <div class="uni-name">Mewar International University</div>
               <div class="motto">Education for Knowledge, Peace and Prosperity</div>
             </div>
-            <div class="date-ref">
-              <p>REF: MIU/STD/${complaint.id}</p>
-              <p>DATE: ${complaint.date}</p>
-            </div>
+            <div class="date-ref"><p>REF: MIU/STD/${complaint.id}</p><p>DATE: ${complaint.date}</p></div>
             <div class="subject">SUBJECT: ${complaint.title}</div>
             <div class="body">${complaint.body.replace(/\n/g, '<br>')}</div>
             <div class="signature">
               <p>Yours faithfully,</p>
-              <div style="border-bottom: 1px solid #aaa; width: 150px; margin-top: 40px; margin-bottom: 10px;"></div>
+              <div style="border-bottom: 1px solid #aaa; width: 140px; margin-top: 30px; margin-bottom: 10px;"></div>
               <p><strong>${complaint.studentName}</strong></p>
-              <p style="font-size: 12px;">${complaint.studentId}</p>
+              <p style="font-size: 11px;">${complaint.studentId}</p>
             </div>
           </body>
         </html>
       `);
       windowPrint.document.close();
       windowPrint.focus();
-      setTimeout(() => {
-        windowPrint.print();
-        windowPrint.close();
-      }, 500);
+      setTimeout(() => { windowPrint.print(); windowPrint.close(); }, 500);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/30 backdrop-blur-sm p-6 font-sans">
-      <div className="bg-white dark:bg-slate-900 w-full max-w-6xl h-[88vh] rounded-[2rem] shadow-2xl overflow-hidden flex flex-col border border-slate-200 dark:border-slate-800 animate-in zoom-in-95 duration-300">
+    <div className="fixed inset-0 z-[200] flex items-end md:items-center justify-center bg-slate-900/40 backdrop-blur-sm p-0 md:p-6 font-sans">
+      <div className="bg-white dark:bg-slate-950 w-full max-w-6xl h-[92vh] md:h-[88vh] rounded-t-[2.5rem] md:rounded-[2rem] shadow-2xl overflow-hidden flex flex-col border border-slate-200 dark:border-slate-800 animate-in slide-in-from-bottom md:zoom-in-95 duration-300">
         
-        {/* Top Header */}
-        <div className="px-8 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="h-10 w-10 bg-indigo-50 dark:bg-indigo-500/10 rounded-xl flex items-center justify-center text-indigo-600">
-              <Tag size={20} />
+        {/* Header */}
+        <div className="px-6 md:px-8 py-4 md:py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-950 sticky top-0 z-10">
+          <div className="flex items-center gap-3 md:gap-4">
+            <div className="hidden xs:flex h-9 w-9 md:h-10 md:w-10 bg-indigo-50 dark:bg-indigo-500/10 rounded-xl items-center justify-center text-indigo-600">
+              <Tag size={18} className="md:w-5 md:h-5" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none">Reviewing Letter</p>
-              <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100 mt-1 uppercase">Case ID: {complaint.id}</h2>
+              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">Reviewing Letter</p>
+              <h2 className="text-xs md:text-sm font-bold text-slate-800 dark:text-slate-100 mt-1 uppercase truncate max-w-[150px] md:max-w-none">ID: {complaint.id}</h2>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 md:gap-3">
             <button 
               onClick={handlePrint}
-              className="flex items-center gap-2 px-4 py-2 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-700 transition-all border border-slate-200 dark:border-slate-700"
+              className="p-2.5 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 transition-all"
+              title="Print Document"
             >
-              <Printer size={16} /> Print Document
+              <Printer size={18} />
             </button>
             <button onClick={onClose} className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all">
               <X size={20} className="text-slate-400" />
@@ -106,69 +107,65 @@ export default function ReviewLetter({ isOpen, onClose, complaint, onUpdateStatu
           </div>
         </div>
 
-        {/* Main Content Body */}
-        <div className="flex-1 flex overflow-hidden">
+        <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
           
-          {/* Left Side: The Letter (Scrollable, Styled like Submission) */}
-          <div className="flex-1 overflow-y-auto p-12 border-r border-slate-100 dark:border-slate-800 bg-white" ref={printRef}>
-            <div className="max-w-3xl mx-auto font-serif text-slate-950 p-8 border border-slate-100 rounded-xl shadow-sm">
+          {/* Letter Body (Scrollable area) */}
+          <div className="flex-1 overflow-y-auto p-6 md:p-12 bg-slate-50/50 dark:bg-slate-950/50" ref={printRef}>
+            <div className="max-w-3xl mx-auto font-serif text-slate-950 bg-white p-6 md:p-10 rounded-2xl md:rounded-xl shadow-sm border border-slate-100">
               
-              {/* Formal Letterhead */}
-              <div className="flex items-center justify-center gap-6 border-b-2 border-red-700 pb-6 mb-10">
-                <div className="relative h-16 w-16 shrink-0"><Image src="/logo.png" alt="MIU Logo" fill className="object-contain" priority /></div>
-                <div className="text-center">
-                  <h2 className="text-2xl font-black uppercase tracking-tighter text-red-700 leading-tight">Mewar International University</h2>
-                  <p className="text-[10px] uppercase font-bold text-slate-500 tracking-[0.2em]">Education for Knowledge, Peace and Prosperity</p>
+              <div className="flex flex-col items-center gap-3 border-b-2 border-red-700 pb-6 mb-8 text-center">
+                <div className="relative h-12 w-12 md:h-16 md:w-16"><Image src="/logo.png" alt="Logo" fill className="object-contain" priority /></div>
+                <div>
+                  <h2 className="text-lg md:text-2xl font-black uppercase tracking-tighter text-red-700 leading-tight">Mewar International University</h2>
+                  <p className="text-[8px] md:text-[10px] uppercase font-bold text-slate-500 tracking-[0.15em]">Education for Knowledge, Peace and Prosperity</p>
                 </div>
               </div>
 
-              {/* Date / Ref Section */}
-              <div className="flex justify-between items-start mb-10 font-sans text-xs font-bold text-slate-400">
-                <p>Ref: MIU/STD/${complaint.id}</p>
-                <p>Date: ${complaint.date}</p>
+              <div className="flex justify-between items-start mb-8 font-sans text-[10px] font-bold text-slate-400 uppercase">
+                <p>Ref: {complaint.id.slice(0,8)}</p>
+                <p>{complaint.date}</p>
               </div>
 
-              {/* Subject Line */}
-              <div className="mb-10 flex gap-2 items-baseline border-b border-dashed border-slate-200 pb-1">
-                <p className="font-bold uppercase text-xs shrink-0 text-slate-400">Subject:</p>
-                <p className="font-bold uppercase text-sm tracking-tight text-slate-900">{complaint.title}</p>
+              <div className="mb-8 border-b border-dashed border-slate-200 pb-2">
+                <p className="font-bold uppercase text-[10px] text-slate-400 mb-1">Subject:</p>
+                <p className="font-bold uppercase text-xs md:text-sm tracking-tight text-slate-900 leading-snug">{complaint.title}</p>
               </div>
 
-              {/* Formal Body Text */}
-              <div className="mb-14 text-base leading-relaxed text-slate-800 whitespace-pre-wrap min-h-[300px]">
+              <div className="mb-10 text-sm md:text-base leading-relaxed text-slate-800 whitespace-pre-wrap min-h-[200px] md:min-h-[300px]">
                 {complaint.body}
               </div>
 
-              {/* Signature Block */}
-              <div className="space-y-1 font-sans text-sm">
-                <p>Yours faithfully,</p>
-                <div className="h-12 border-b border-slate-200 w-44 mb-2"></div>
-                <p className="font-bold text-slate-900 uppercase tracking-tighter text-base">{complaint.studentName}</p>
-                <p className="text-xs font-bold text-slate-500 tracking-widest uppercase">{complaint.studentId}</p>
+              <div className="space-y-1 font-sans">
+                <p className="text-xs">Yours faithfully,</p>
+                <div className="h-10 border-b border-slate-200 w-32 md:w-44 mb-2"></div>
+                <p className="font-bold text-slate-900 uppercase tracking-tighter text-sm md:text-base">{complaint.studentName}</p>
+                <p className="text-[10px] font-bold text-slate-500 tracking-widest uppercase">{complaint.studentId}</p>
               </div>
-
             </div>
           </div>
 
-          {/* Right Side: Actions (Static) */}
-          <div className="w-[380px] p-10 flex flex-col bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800">
-            <div className="space-y-8 flex-1">
-              {/* Custom Status Picker */}
+          {/* Action Sidebar / Bottom Sheet on Mobile */}
+          <div className="w-full md:w-[350px] lg:w-[400px] p-6 md:p-10 bg-white dark:bg-slate-900 border-t md:border-t-0 md:border-l border-slate-200 dark:border-slate-800 flex flex-col shrink-0">
+            <div className="space-y-6 md:space-y-8 flex-1 overflow-y-auto no-scrollbar pb-6 md:pb-0">
+              
+              {/* Status Selector */}
               <div className="space-y-3 relative">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Update Processing Status</label>
+                <label className="flex items-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">
+                  <Settings2 size={12} /> Update Status
+                </label>
                 <button 
                   onClick={() => setIsStatusOpen(!isStatusOpen)}
-                  className="w-full flex items-center justify-between px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl text-xs font-bold transition-all hover:border-indigo-500/30"
+                  className="w-full flex items-center justify-between px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl text-xs font-bold transition-all"
                 >
                   <div className="flex items-center gap-3">
                     <span className={`h-2 w-2 rounded-full ${currentStatus.dot}`}></span>
                     <span className={currentStatus.color}>{currentStatus.label}</span>
                   </div>
-                  <ChevronDown size={16} className={`text-slate-400 transition-transform duration-300 ${isStatusOpen ? 'rotate-180' : ''}`} />
+                  <ChevronDown size={16} className={`text-slate-400 transition-transform ${isStatusOpen ? 'rotate-180' : ''}`} />
                 </button>
                 
                 {isStatusOpen && (
-                  <div className="absolute z-50 w-full mt-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+                  <div className="absolute z-[210] w-full mt-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2">
                     {STATUS_OPTIONS.map((opt) => (
                       <button 
                         key={opt.value}
@@ -186,26 +183,30 @@ export default function ReviewLetter({ isOpen, onClose, complaint, onUpdateStatu
                 )}
               </div>
 
-              {/* Feedback Area */}
+              {/* Feedback Textarea */}
               <div className="space-y-3">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Official Feedback / Response</label>
+                <label className="flex items-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">
+                  <FileText size={12} /> Staff Response
+                </label>
                 <textarea 
-                  rows={10}
+                  rows={window?.innerWidth < 768 ? 4 : 8}
                   value={feedback}
                   onChange={(e) => setFeedback(e.target.value)}
-                  placeholder="Draft your response to the student..."
-                  className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-800 rounded-2xl text-sm outline-none focus:ring-2 ring-indigo-500/10 transition-all resize-none placeholder:text-slate-400 leading-relaxed font-medium"
+                  placeholder="Draft response to student..."
+                  className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-800 rounded-2xl text-sm outline-none focus:ring-2 ring-indigo-500/10 transition-all resize-none leading-relaxed font-medium"
                 />
               </div>
             </div>
 
-            <button 
-              onClick={() => onUpdateStatus(complaint.id, status, feedback)}
-              className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4.5 rounded-2xl flex items-center justify-center gap-3 transition-all shadow-xl shadow-indigo-500/20 text-xs uppercase tracking-widest"
-            >
-              <Send size={18} />
-              Process & Notify Student
-            </button>
+            {/* Submit Button - Sticky at bottom of panel */}
+            <div className="pt-4 md:pt-6 mt-auto">
+              <button 
+                onClick={() => onUpdateStatus(complaint.id, status, feedback)}
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-3 transition-all shadow-xl shadow-indigo-500/20 text-xs uppercase tracking-widest active:scale-95"
+              >
+                <Send size={18} /> Notify Student
+              </button>
+            </div>
           </div>
 
         </div>

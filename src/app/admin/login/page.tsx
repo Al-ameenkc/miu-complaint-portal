@@ -11,19 +11,24 @@ import {
   EyeOff, 
   ChevronDown,
   Check,
-  AlertCircle
+  AlertCircle,
+  Loader2 
 } from 'lucide-react';
 import Image from 'next/image';
+import { supabase } from '@/utils/supabase';
 
+// Synchronized with Master Control Departments
 const ADMIN_ROLES = [
-  'Registry',
-  'Academic & Exams',
-  'Hostel & Welfare',
-  'Bursary & Finance',
-  'Library Services',
-  'ICT & Portal',
-  'Medical/Health',
-  'Security & Sports'
+  "Academic & Exams",
+  "Bursary / Finance",
+  "Registry",
+  "Student Affairs",
+  "Information Technology (ICT)",
+  "Library Services",
+  "Security & Logistics",
+  "Health Services",
+  "Physical Planning",
+  "Vice Chancellor Office"
 ];
 
 export default function AdminLogin() {
@@ -35,31 +40,41 @@ export default function AdminLogin() {
   // State for form fields
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState('Registry');
+  const [role, setRole] = useState('Registry'); // Default selection
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setIsLoading(true);
 
-    // Specific Credential Check
-    setTimeout(() => {
-      if (
-        email === 'alameenkc1@gmail.com' && 
-        password === 'Goruba@1234' && 
-        role === 'Academic & Exams'
-      ) {
-        router.push('/admin/dashboard');
-      } else {
-        setIsLoading(false);
-        if (role !== 'Academic & Exams') {
-          setError('Access Denied: Your account is only authorized for Academic & Exams.');
-        } else {
-          setError('Invalid institutional email or password.');
-        }
+    try {
+      // Query the admins table
+      const { data: admin, error: authError } = await supabase
+        .from('admins')
+        .select('*')
+        .eq('email', email)
+        .eq('password', password)
+        .eq('role', role)
+        .single();
+
+      if (authError || !admin) {
+        throw new Error('Invalid credentials or unauthorized department role.');
       }
-    }, 1200);
+
+      // Store session
+      localStorage.setItem('admin_session', JSON.stringify({
+        id: admin.id,
+        role: admin.role,
+        name: admin.full_name
+      }));
+
+      router.push('/admin/dashboard');
+      
+    } catch (err: any) {
+      setIsLoading(false);
+      setError(err.message || 'Authentication failed.');
+    }
   };
 
   return (
@@ -89,7 +104,7 @@ export default function AdminLogin() {
           
           <div className="text-center md:text-left">
             <h2 className="text-3xl font-bold text-slate-900 dark:text-white uppercase tracking-tighter">Staff Access</h2>
-            <p className="text-slate-500 dark:text-slate-400 mt-2">Enter your management credentials to manage student letters.</p>
+            <p className="text-slate-500 dark:text-slate-400 mt-2">Select your unit and enter credentials to continue.</p>
           </div>
 
           {error && (
@@ -100,10 +115,10 @@ export default function AdminLogin() {
           )}
 
           <form onSubmit={handleLogin} className="space-y-6">
-            {/* CUSTOM DROPDOWN */}
+            {/* SYNCED DROPDOWN */}
             <div className="space-y-2 relative">
               <label className="text-xs font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500 flex items-center gap-2">
-                <ShieldCheck size={14} /> Assigned Department
+                <ShieldCheck size={14} /> Assigned Unit
               </label>
               
               <button 
@@ -111,8 +126,8 @@ export default function AdminLogin() {
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                 className="w-full flex items-center justify-between bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-4 text-slate-700 dark:text-slate-200 focus:ring-2 ring-indigo-500 transition-all outline-none"
               >
-                <span className="font-bold tracking-wide">{role}</span>
-                <ChevronDown size={20} className={`text-slate-400 transition-transform duration-300 ${isDropdownOpen ? 'rotate-180' : ''}`} />
+                <span className="font-bold tracking-wide truncate pr-4">{role}</span>
+                <ChevronDown size={20} className={`text-slate-400 shrink-0 transition-transform duration-300 ${isDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
 
               {isDropdownOpen && (
@@ -137,10 +152,9 @@ export default function AdminLogin() {
               )}
             </div>
 
-            {/* Email Field */}
             <div className="space-y-2">
               <label className="text-xs font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500 flex items-center gap-2">
-                <Mail size={14} /> Staff Email Address
+                <Mail size={14} /> Staff Email
               </label>
               <div className="relative group">
                 <input 
@@ -148,14 +162,13 @@ export default function AdminLogin() {
                   type="email" 
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@mewar.edu.ng" 
+                  placeholder="name@miu.edu.ng" 
                   className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-4 pl-11 text-slate-700 dark:text-slate-200 focus:ring-2 ring-indigo-500 outline-none transition-all" 
                 />
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500" size={18} />
               </div>
             </div>
 
-            {/* Password Field */}
             <div className="space-y-2">
               <label className="text-xs font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500 flex items-center gap-2">
                 <Lock size={14} /> Security Password
@@ -182,7 +195,7 @@ export default function AdminLogin() {
               className="w-full bg-slate-900 dark:bg-indigo-600 hover:bg-black dark:hover:bg-indigo-700 text-white font-bold py-4 rounded-xl shadow-xl transition-all flex items-center justify-center gap-2 group disabled:opacity-70"
             >
               {isLoading ? (
-                <div className="h-5 w-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                <Loader2 className="h-5 w-5 animate-spin" />
               ) : (
                 <>
                   Authenticate & Enter
@@ -193,7 +206,7 @@ export default function AdminLogin() {
           </form>
           
           <p className="text-[10px] text-center text-slate-400 uppercase tracking-widest font-bold">
-            Authorized MIU Personnel Only
+            Official MIU Administrative Access
           </p>
         </div>
       </div>
